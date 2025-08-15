@@ -485,11 +485,43 @@
             line-height: 1.5;
             margin-bottom: 0.5rem;
         }
-        
+
         .tool-card small {
             color: #6b7280;
             font-size: 0.75rem;
             font-style: italic;
+        }
+
+        /* LinkedIn Builder styles */
+        #linkedinForm label {
+            display: block;
+            margin-bottom: 1rem;
+            color: #1e3a8a;
+            font-weight: 600;
+        }
+        #linkedinForm input,
+        #linkedinForm textarea {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            font-family: inherit;
+        }
+        #linkedinForm textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        #linkedinForm button {
+            background-color: #1e3a8a;
+            color: #ffffff;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        #linkedinForm button:hover {
+            background-color: #162f6a;
         }
     </style>
 </head>
@@ -616,7 +648,7 @@
                     <li><a href="https://www.canva.com" target="_blank">Canva</a> - Create professional graphics and presentations</li>
                     <li><a href="https://about.me" target="_blank">About.me</a> - Build a personal landing page</li>
                 </ul>
-                <button class="btn" onclick="openModal('linkedin')">LinkedIn Template</button>
+                <button class="btn" onclick="openLinkedInBuilder()">LinkedIn Builder</button>
                 <button class="btn btn-secondary" onclick="openModal('brand-audit')">Brand Audit Tool</button>
             </div>
 
@@ -739,6 +771,33 @@
         <div class="modal-content">
             <span class="close">&times;</span>
             <div id="modalContent"></div>
+        </div>
+    </div>
+    
+    <!-- LinkedIn Builder Modal -->
+    <div id="linkedinModal" class="modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <span class="close" onclick="closeLinkedInBuilder()">&times;</span>
+            <h2 style="color: #1e3a8a; margin-bottom: 1rem; font-size: 1.5rem;">LinkedIn Profile Builder</h2>
+            <form id="linkedinForm">
+                <label>
+                    Headline
+                    <input type="text" id="linkedinHeadline" />
+                </label>
+                <label>
+                    Summary
+                    <textarea id="linkedinSummary"></textarea>
+                </label>
+                <label>
+                    Experience (one per line)
+                    <textarea id="linkedinExperience"></textarea>
+                </label>
+                <label>
+                    Key Accomplishments (bullet points)
+                    <textarea id="linkedinAccomplishments"></textarea>
+                </label>
+                <button type="button" onclick="downloadLinkedInPDF()">Download as PDF</button>
+            </form>
         </div>
     </div>
 
@@ -901,6 +960,7 @@
         </div>
     </div>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script>
         const templates = {
             'craap': {
@@ -3507,6 +3567,16 @@ Remember: Good facilitation creates space for authentic dialogue, mutual learnin
             }
         }
 
+        function openLinkedInBuilder() {
+            const modal = document.getElementById('linkedinModal');
+            modal.style.display = 'block';
+        }
+
+        function closeLinkedInBuilder() {
+            const modal = document.getElementById('linkedinModal');
+            modal.style.display = 'none';
+        }
+
         function openContactModal() {
             const modal = document.getElementById('contactModal');
             modal.style.display = 'block';
@@ -3579,15 +3649,79 @@ Remember: Good facilitation creates space for authentic dialogue, mutual learnin
             document.body.removeChild(a);
         }
 
+        function downloadLinkedInPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const brandColor = '#1e3a8a';
+            const headline = document.getElementById('linkedinHeadline').value;
+            const summary = document.getElementById('linkedinSummary').value;
+            const experience = document.getElementById('linkedinExperience').value;
+            const accomplishments = document.getElementById('linkedinAccomplishments').value;
+
+            let yPos = 20;
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(16);
+            doc.setTextColor(brandColor);
+            doc.text('LinkedIn Profile', 105, yPos, { align: 'center' });
+            yPos += 10;
+
+            if (headline) {
+                doc.setFontSize(14);
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(0, 0, 0);
+                const headLines = doc.splitTextToSize(headline, 170);
+                doc.text(headLines, 20, yPos);
+                yPos += headLines.length * 6 + 4;
+            }
+
+            if (summary) {
+                doc.setFontSize(12);
+                doc.setFont('helvetica', 'normal');
+                const sumLines = doc.splitTextToSize(summary, 170);
+                doc.text(sumLines, 20, yPos);
+                yPos += sumLines.length * 6 + 6;
+            }
+
+            if (experience) {
+                doc.setFont('helvetica', 'bold');
+                doc.text('Experience', 20, yPos);
+                yPos += 6;
+                doc.setFont('helvetica', 'normal');
+                const expLines = doc.splitTextToSize(experience, 170);
+                doc.text(expLines, 20, yPos);
+                yPos += expLines.length * 6 + 6;
+            }
+
+            if (accomplishments) {
+                doc.setFont('helvetica', 'bold');
+                doc.text('Key Accomplishments', 20, yPos);
+                yPos += 6;
+                doc.setFont('helvetica', 'normal');
+                accomplishments.split('\n').forEach(line => {
+                    if (line.trim()) {
+                        const bulletLines = doc.splitTextToSize(line.trim(), 160);
+                        doc.text(bulletLines.map(l => `• ${l}`), 25, yPos);
+                        yPos += bulletLines.length * 6;
+                    }
+                });
+            }
+
+            doc.save('LinkedIn_Profile.pdf');
+        }
+
         // Close modals when clicking outside or pressing Escape
         window.onclick = function(event) {
             const templateModal = document.getElementById('templateModal');
             const contactModal = document.getElementById('contactModal');
+            const linkedinModal = document.getElementById('linkedinModal');
             if (event.target === templateModal) {
                 templateModal.style.display = 'none';
             }
             if (event.target === contactModal) {
                 contactModal.style.display = 'none';
+            }
+            if (event.target === linkedinModal) {
+                linkedinModal.style.display = 'none';
             }
         }
 
@@ -3595,6 +3729,7 @@ Remember: Good facilitation creates space for authentic dialogue, mutual learnin
             if (event.key === 'Escape') {
                 document.getElementById('templateModal').style.display = 'none';
                 document.getElementById('contactModal').style.display = 'none';
+                document.getElementById('linkedinModal').style.display = 'none';
             }
         });
 
